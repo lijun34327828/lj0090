@@ -1,0 +1,1 @@
+{"durationHours":2,"packages":[{"id":"pkg-hourly","type":"hourly","name":"小时体验套餐","basePrice":5,"maxDuration":3,"discountRules":[{"id":"dr-h1","percentage":90,"startTime":"00:00","endTime":"23:59","enabled":true}],"promoText":"x","promoStyle":{"fontSize":14,"color":"#fff","bold":false,"italic":false},"order":0}]}

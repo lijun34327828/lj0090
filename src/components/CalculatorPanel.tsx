@@ -171,8 +171,7 @@ function CalcResultDisplay({ result }: { result: CalculateResponse }) {
         <div className="rounded-xl bg-[#00FF88]/5 border border-[#00FF88]/20 p-3">
           <div className="flex items-center gap-2">
             <span className="text-xs text-[#00FF88]">
-              已享受 {result.discountPercentage}% 折扣（
-              {((100 - (result.discountPercentage || 100)) / 10).toFixed(1)}折）
+              {((result.discountPercentage || 100) / 10).toFixed(1).replace(/\.0$/, '')}折优惠
             </span>
           </div>
         </div>

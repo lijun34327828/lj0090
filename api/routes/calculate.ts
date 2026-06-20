@@ -3,6 +3,10 @@ import type { CalculateRequest, CalculateResponse, RentalPackage, DiscountRule }
 
 const router = Router()
 
+function formatDiscountPercentile(percentage: number): string {
+  return (percentage / 10).toFixed(1).replace(/\.0$/, '') + '折'
+}
+
 function findActiveDiscount(discountRules: DiscountRule[]): DiscountRule | null {
   const now = new Date()
   const currentMinutes = now.getHours() * 60 + now.getMinutes()
@@ -73,7 +77,7 @@ router.post('/', (req: Request, res: Response): void => {
 
   if (discountApplied) {
     breakdown.push({
-      label: `限时折扣（${discount!.percentage}%）`,
+      label: `限时优惠（${formatDiscountPercentile(discount!.percentage)}）`,
       amount: -discountAmount,
     })
   }
