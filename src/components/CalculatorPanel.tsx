@@ -138,32 +138,75 @@ function CalcResultDisplay({ result }: { result: CalculateResponse }) {
         </div>
 
         <div className="space-y-2">
-          {result.breakdown.map((item, i) => (
-            <div key={i} className="flex items-center justify-between">
-              <span
-                className={`text-xs ${
-                  item.amount < 0
-                    ? 'text-[#00FF88]'
-                    : i === result.breakdown.length - 1
-                    ? 'text-white font-bold'
-                    : 'text-gray-400'
-                }`}
-              >
-                {item.label}
-              </span>
-              <span
-                className={`text-sm font-mono ${
-                  item.amount < 0
-                    ? 'text-[#00FF88]'
-                    : i === result.breakdown.length - 1
-                    ? 'text-white font-bold text-lg'
-                    : 'text-gray-400'
-                }`}
-              >
-                {item.amount < 0 ? '-' : ''}¥{Math.abs(item.amount).toFixed(2)}
-              </span>
-            </div>
-          ))}
+          {result.breakdown.map((item, i) => {
+            const isTieredHeader = item.amount === 0 && item.label.includes('阶梯计费')
+            const isTieredSubItem = item.label.includes('段') && item.label.includes('~') && item.label.includes('×')
+            const isTieredTotal = item.label === '阶梯累计总价'
+            const isLast = i === result.breakdown.length - 1
+
+            if (isTieredHeader) {
+              return (
+                <div key={i} className="mt-2 mb-1 flex items-center gap-2">
+                  <span className="text-[10px] px-2 py-0.5 rounded-full bg-purple-500/20 text-purple-400 border border-purple-500/30 font-medium">
+                    {item.label}
+                  </span>
+                </div>
+              )
+            }
+
+            if (isTieredSubItem) {
+              return (
+                <div key={i} className="flex items-center justify-between pl-3 border-l-2 border-purple-500/30">
+                  <span className="text-xs text-purple-300/80">
+                    {item.label}
+                  </span>
+                  <span className="text-sm font-mono text-purple-300/80">
+                    ¥{item.amount.toFixed(2)}
+                  </span>
+                </div>
+              )
+            }
+
+            if (isTieredTotal) {
+              return (
+                <div key={i} className="flex items-center justify-between pt-1 border-t border-purple-500/20">
+                  <span className="text-xs text-purple-400 font-medium">
+                    {item.label}
+                  </span>
+                  <span className="text-sm font-mono text-purple-400 font-bold">
+                    ¥{item.amount.toFixed(2)}
+                  </span>
+                </div>
+              )
+            }
+
+            return (
+              <div key={i} className="flex items-center justify-between">
+                <span
+                  className={`text-xs ${
+                    item.amount < 0
+                      ? 'text-[#00FF88]'
+                      : isLast
+                      ? 'text-white font-bold'
+                      : 'text-gray-400'
+                  }`}
+                >
+                  {item.label}
+                </span>
+                <span
+                  className={`text-sm font-mono ${
+                    item.amount < 0
+                      ? 'text-[#00FF88]'
+                      : isLast
+                      ? 'text-white font-bold text-lg'
+                      : 'text-gray-400'
+                  }`}
+                >
+                  {item.amount < 0 ? '-' : ''}¥{Math.abs(item.amount).toFixed(2)}
+                </span>
+              </div>
+            )
+          })}
         </div>
       </div>
 

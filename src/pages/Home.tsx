@@ -74,6 +74,8 @@ export default function Home() {
           name: existingCount > 0 ? `${typeNames[data.type]} ${existingCount + 1}` : typeNames[data.type],
           basePrice: data.defaultPrice,
           maxDuration: data.defaultMaxDuration,
+          tieredPricing: false,
+          priceTiers: [],
           discountRules: [],
           promoText: typePromo[data.type],
           promoStyle: {

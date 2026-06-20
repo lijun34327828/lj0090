@@ -8,6 +8,8 @@ const DEFAULT_PACKAGES: RentalPackage[] = [
     name: '小时体验套餐',
     basePrice: 5,
     maxDuration: 3,
+    tieredPricing: false,
+    priceTiers: [],
     discountRules: [
       { id: 'dr-h1', percentage: 90, startTime: '09:00', endTime: '12:00', enabled: true },
     ],
@@ -21,6 +23,8 @@ const DEFAULT_PACKAGES: RentalPackage[] = [
     name: '全天无限租套餐',
     basePrice: 25,
     maxDuration: 24,
+    tieredPricing: false,
+    priceTiers: [],
     discountRules: [
       { id: 'dr-d1', percentage: 85, startTime: '06:00', endTime: '10:00', enabled: true },
     ],
@@ -34,6 +38,8 @@ const DEFAULT_PACKAGES: RentalPackage[] = [
     name: '短期周租套餐',
     basePrice: 99,
     maxDuration: 168,
+    tieredPricing: false,
+    priceTiers: [],
     discountRules: [
       { id: 'dr-w1', percentage: 80, startTime: '00:00', endTime: '23:59', enabled: false },
     ],

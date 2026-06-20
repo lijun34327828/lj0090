@@ -1,5 +1,5 @@
 import { Router, type Request, type Response } from 'express'
-import type { CalculateRequest, CalculateResponse, RentalPackage, DiscountRule } from '../../shared/types.js'
+import type { CalculateRequest, CalculateResponse, RentalPackage, DiscountRule, PriceTier } from '../../shared/types.js'
 
 const router = Router()
 
@@ -27,6 +27,55 @@ function findActiveDiscount(discountRules: DiscountRule[]): DiscountRule | null 
     }
   }
   return null
+}
+
+interface TieredResult {
+  totalPrice: number
+  breakdown: { label: string; amount: number }[]
+}
+
+function isValidPriceTiers(tiers: PriceTier[], maxDuration: number): boolean {
+  if (!tiers || tiers.length === 0) return false
+  const sorted = [...tiers].sort((a, b) => a.startHour - b.startHour)
+  if (sorted[0].startHour !== 0) return false
+  for (let i = 0; i < sorted.length; i++) {
+    if (sorted[i].endHour <= sorted[i].startHour) return false
+    if (sorted[i].endHour > maxDuration) return false
+    if (i > 0 && sorted[i].startHour !== sorted[i - 1].endHour) return false
+  }
+  return true
+}
+
+function calculateTieredPrice(durationHours: number, tiers: PriceTier[]): TieredResult {
+  const sorted = [...tiers].sort((a, b) => a.startHour - b.startHour)
+  const breakdown: { label: string; amount: number }[] = []
+  let totalPrice = 0
+  let remainingHours = durationHours
+
+  for (const tier of sorted) {
+    if (remainingHours <= 0) break
+    const tierDuration = Math.min(tier.endHour - tier.startHour, remainingHours)
+    const tierCost = tierDuration * tier.pricePerHour
+    totalPrice += tierCost
+    breakdown.push({
+      label: `${tier.startHour}h~${tier.endHour}h段 (${tierDuration.toFixed(2)}h × ¥${tier.pricePerHour.toFixed(2)})`,
+      amount: tierCost,
+    })
+    remainingHours -= tierDuration
+  }
+
+  return { totalPrice, breakdown }
+}
+
+function calculatePackagePrice(
+  pkg: RentalPackage,
+  durationHours: number
+): { basePrice: number; tieredBreakdown: { label: string; amount: number }[] } {
+  if (pkg.tieredPricing && isValidPriceTiers(pkg.priceTiers, pkg.maxDuration)) {
+    const { totalPrice, breakdown } = calculateTieredPrice(durationHours, pkg.priceTiers)
+    return { basePrice: totalPrice, tieredBreakdown: breakdown }
+  }
+  return { basePrice: pkg.basePrice, tieredBreakdown: [] }
 }
 
 router.post('/', (req: Request, res: Response): void => {
@@ -58,22 +107,35 @@ router.post('/', (req: Request, res: Response): void => {
     return
   }
 
-  const eligible = packages
-    .filter(p => p.maxDuration >= durationHours)
-    .sort((a, b) => a.basePrice - b.basePrice)
+  const eligible = packages.filter(p => p.maxDuration >= durationHours)
 
-  const matched: RentalPackage = eligible[0]
+  const eligibleWithPrice = eligible.map(pkg => {
+    const { basePrice } = calculatePackagePrice(pkg, durationHours)
+    return { pkg, effectivePrice: basePrice }
+  })
+
+  eligibleWithPrice.sort((a, b) => a.effectivePrice - b.effectivePrice)
+
+  const matched: RentalPackage = eligibleWithPrice[0].pkg
+  const { basePrice, tieredBreakdown } = calculatePackagePrice(matched, durationHours)
   const discount = findActiveDiscount(matched.discountRules)
 
-  const basePrice = matched.basePrice
   const discountApplied = discount !== null
   const discountPercentage = discount ? discount.percentage : null
   const discountAmount = discount ? basePrice * (1 - discount.percentage / 100) : 0
   const finalAmount = basePrice - discountAmount
 
-  const breakdown: { label: string; amount: number }[] = [
-    { label: `基础定价（${matched.name}）`, amount: basePrice },
-  ]
+  const breakdown: { label: string; amount: number }[] = []
+
+  if (matched.tieredPricing && tieredBreakdown.length > 0) {
+    breakdown.push({ label: `阶梯计费（${matched.name}）`, amount: 0 })
+    for (const item of tieredBreakdown) {
+      breakdown.push(item)
+    }
+    breakdown.push({ label: '阶梯累计总价', amount: basePrice })
+  } else {
+    breakdown.push({ label: `基础定价（${matched.name}）`, amount: basePrice })
+  }
 
   if (discountApplied) {
     breakdown.push({

@@ -13,12 +13,21 @@ export interface PromoStyle {
   italic: boolean;
 }
 
+export interface PriceTier {
+  id: string;
+  startHour: number;
+  endHour: number;
+  pricePerHour: number;
+}
+
 export interface RentalPackage {
   id: string;
   type: "hourly" | "daily" | "weekly";
   name: string;
   basePrice: number;
   maxDuration: number;
+  tieredPricing: boolean;
+  priceTiers: PriceTier[];
   discountRules: DiscountRule[];
   promoText: string;
   promoStyle: PromoStyle;
